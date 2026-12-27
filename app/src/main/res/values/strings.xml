@@ -9,4 +9,7 @@
     <string name="error_network">Erreur de connexion</string>
     <string name="no_rain">Aucune précipitation prévue</string>
     <string name="precipitation_chance">Probabilité de pluie</string>
+    <string name="locating">Localisation…</string>
+    <string name="location_denied">Permission de localisation refusée. Utilisation de Paris par défaut.</string>
+    <string name="gps_error">Impossible d\'obtenir la position GPS</string>
 </resources>

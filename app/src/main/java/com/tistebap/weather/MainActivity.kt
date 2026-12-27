@@ -7,30 +7,39 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
+import androidx.work.Data
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import com.tistebap.weather.data.WeatherRepository
-import com.tistebap.weather.data.models.WeatherUiState
 import com.tistebap.weather.notification.RainAlertWorker
 import com.tistebap.weather.ui.WeatherScreen
+import com.tistebap.weather.ui.WeatherViewModel
 import com.tistebap.weather.ui.theme.WeatherAndroidTheme
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 
 class MainActivity : ComponentActivity() {
 
-    private val repository = WeatherRepository()
+    private val viewModel: WeatherViewModel by viewModels()
 
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+
+    private val locationPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { permissions ->
+            val granted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+                permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+            viewModel.loadWeather()
+            if (granted) {
+                scheduleRainAlert()
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -39,11 +48,10 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             WeatherAndroidTheme {
-                var uiState by remember { mutableStateOf(WeatherUiState(isLoading = true)) }
+                val uiState by viewModel.uiState.collectAsState()
 
                 LaunchedEffect(Unit) {
-                    loadWeather { newState -> uiState = newState }
-                    scheduleRainAlert()
+                    checkLocationPermissionAndLoad()
                 }
 
                 WeatherScreen(state = uiState)
@@ -51,23 +59,39 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun loadWeather(onState: (WeatherUiState) -> Unit) {
-        lifecycleScope.launch {
-            onState(WeatherUiState(isLoading = true))
-            try {
-                val state = repository.getForecast(
-                    latitude = 48.8566,
-                    longitude = 2.3522
+    private fun checkLocationPermissionAndLoad() {
+        val hasFine = ContextCompat.checkSelfPermission(
+            this, Manifest.permission.ACCESS_FINE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+        val hasCoarse = ContextCompat.checkSelfPermission(
+            this, Manifest.permission.ACCESS_COARSE_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED
+
+        if (hasFine || hasCoarse) {
+            viewModel.loadWeather()
+            scheduleRainAlert()
+        } else {
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
                 )
-                onState(state.copy(cityName = "Paris, France"))
-            } catch (e: Exception) {
-                onState(WeatherUiState(errorMessage = e.message ?: "Erreur"))
-            }
+            )
         }
     }
 
     private fun scheduleRainAlert() {
+        val (lat, lon) = viewModel.getCurrentCoordinates()
+        val cityName = viewModel.getCurrentCityName()
+
+        val data = Data.Builder()
+            .putDouble("latitude", lat)
+            .putDouble("longitude", lon)
+            .putString("cityName", cityName)
+            .build()
+
         val request = PeriodicWorkRequestBuilder<RainAlertWorker>(15, TimeUnit.MINUTES)
+            .setInputData(data)
             .build()
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
             "rain_alert_work",
