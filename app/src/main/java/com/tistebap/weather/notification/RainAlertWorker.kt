@@ -18,6 +18,8 @@ class RainAlertWorker(
     params: WorkerParameters
 ) : CoroutineWorker(context, params) {
 
+    private val appContext: Context = context
+
     override suspend fun doWork(): Result {
         val latitude = inputData.getDouble("latitude", 48.8566)
         val longitude = inputData.getDouble("longitude", 2.3522)
@@ -38,24 +40,24 @@ class RainAlertWorker(
 
     private fun showRainNotification(cityName: String, precipitationChance: Int?) {
         val channelId = "rain_alert_channel"
-        val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val notificationManager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 channelId,
-                context.getString(R.string.notification_channel_name),
+                appContext.getString(R.string.notification_channel_name),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = context.getString(R.string.notification_channel_description)
+                description = appContext.getString(R.string.notification_channel_description)
             }
             notificationManager.createNotificationChannel(channel)
         }
 
-        val notification = NotificationCompat.Builder(context, channelId)
+        val notification = NotificationCompat.Builder(appContext, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_map)
-            .setContentTitle(context.getString(R.string.rain_alert_title))
+            .setContentTitle(appContext.getString(R.string.rain_alert_title))
             .setContentText(
-                "$cityName : ${context.getString(R.string.rain_alert_text)} " +
+                "$cityName : ${appContext.getString(R.string.rain_alert_text)} " +
                     "Probabilité : ${precipitationChance ?: 0}%"
             )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -63,13 +65,13 @@ class RainAlertWorker(
             .build()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+            if (appContext.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
                 == PackageManager.PERMISSION_GRANTED
             ) {
-                NotificationManagerCompat.from(context).notify(1001, notification)
+                NotificationManagerCompat.from(appContext).notify(1001, notification)
             }
         } else {
-            NotificationManagerCompat.from(context).notify(1001, notification)
+            NotificationManagerCompat.from(appContext).notify(1001, notification)
         }
     }
 }
