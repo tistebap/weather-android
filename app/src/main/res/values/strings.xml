@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Météo</string>
+    <string name="notification_channel_name">Alertes pluie</string>
+    <string name="notification_channel_description">Notifications en cas de pluie prévue</string>
+    <string name="rain_alert_title">Pluie prévue aujourd\'hui</string>
+    <string name="rain_alert_text">Il pourrait pleuvoir aujourd\'hui. N\'oubliez pas votre parapluie !</string>
+    <string name="loading">Chargement…</string>
+    <string name="error_network">Erreur de connexion</string>
+    <string name="no_rain">Aucune précipitation prévue</string>
+    <string name="precipitation_chance">Probabilité de pluie</string>
+</resources>
