@@ -12,4 +12,5 @@
     <string name="locating">Localisation…</string>
     <string name="location_denied">Permission de localisation refusée. Utilisation de Paris par défaut.</string>
     <string name="gps_error">Impossible d\'obtenir la position GPS</string>
+    <string name="app_widget_description">Widget météo avec alerte pluie</string>
 </resources>

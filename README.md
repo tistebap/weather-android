@@ -8,6 +8,7 @@ Application Android native (Kotlin + Jetpack Compose) qui affiche la météo en 
 - Prévisions horaires avec probabilité de précipitations
 - Bandeau d'alerte visuelle en cas de pluie prévue (probabilité ≥ 50 %)
 - Notification locale programmée via WorkManager (toutes les 15 min)
+- **Widget d'écran d'accueil** (AppWidget) avec météo et alerte pluie
 - API météo gratuite : [Open-Meteo](https://open-meteo.com/) (aucune clé API requise)
 
 ## Stack technique
@@ -28,11 +29,16 @@ app/src/main/java/com/tistebap/weather/
 │   ├── WeatherRepository.kt     # Appels API Open-Meteo
 │   └── models/
 │       └── WeatherModels.kt     # Modèles de données (DTO + UI state)
+├── location/
+│   └── LocationHelper.kt        # Géolocalisation GPS
 ├── notification/
 │   └── RainAlertWorker.kt       # Worker WorkManager pour l'alerte pluie
 ├── ui/
 │   ├── WeatherScreen.kt         # Écran météo Compose
+│   ├── WeatherViewModel.kt      # ViewModel (StateFlow)
 │   └── theme/                   # Thème Material 3
+├── widget/
+│   └── WeatherWidgetProvider.kt # Widget écran d'accueil (AppWidget)
 └── res/values/                  # Strings, themes
 ```
 
